@@ -33,9 +33,7 @@ final class BabDevWebSocketBundle extends Bundle
     #[\Override]
     public function getContainerExtension(): ?ExtensionInterface
     {
-        if (null === $this->extension) {
-            $this->extension = new BabDevWebSocketExtension();
-        }
+        $this->extension ??= new BabDevWebSocketExtension();
 
         return $this->extension ?: null;
     }

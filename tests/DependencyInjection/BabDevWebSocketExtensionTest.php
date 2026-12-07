@@ -24,8 +24,8 @@ use Symfony\Component\DependencyInjection\Reference;
 
 final class BabDevWebSocketExtensionTest extends AbstractExtensionTestCase
 {
-    private const string ROUTING_COMPONENT_ROUTER = 'Symfony\\Component\\Routing\\DependencyInjection\\Router';
-    private const string ROUTING_COMPONENT_ROUTER_CACHE_WARMER = 'Symfony\\Component\\Routing\\CacheWarmer\\RouterCacheWarmer';
+    private const string ROUTING_COMPONENT_ROUTER = \Symfony\Component\Routing\DependencyInjection\Router::class;
+    private const string ROUTING_COMPONENT_ROUTER_CACHE_WARMER = \Symfony\Component\Routing\CacheWarmer\RouterCacheWarmer::class;
 
     public function testContainerIsLoadedWithValidConfiguration(): void
     {

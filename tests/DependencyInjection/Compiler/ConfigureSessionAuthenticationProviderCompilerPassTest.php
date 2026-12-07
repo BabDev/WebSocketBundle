@@ -12,6 +12,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Exception\RuntimeException;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\Security\Http\Firewall\ContextListener;
 
 final class ConfigureSessionAuthenticationProviderCompilerPassTest extends AbstractCompilerPassTestCase
 {
@@ -99,7 +100,7 @@ final class ConfigureSessionAuthenticationProviderCompilerPassTest extends Abstr
         $userProviders = new IteratorArgument([new Reference('security.user.provider.concrete.users')]);
 
         // The SecurityBundle sets the user providers as the second argument of the context listener
-        $this->container->register('security.context_listener', 'Symfony\Component\Security\Http\Firewall\ContextListener')
+        $this->container->register('security.context_listener', ContextListener::class)
             ->setArguments([null, $userProviders]);
 
         $this->compile();

@@ -11,6 +11,7 @@ use BabDev\WebSocketBundle\Authentication\Exception\AuthenticationException;
 use BabDev\WebSocketBundle\Authentication\Exception\InvalidTokenException;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Security\Core\Authentication\Token\NullToken;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -167,7 +168,7 @@ final class SessionAuthenticationProvider implements AuthenticationProvider, Log
      */
     private function refreshUser(TokenInterface $token, ?EventDispatcherInterface $eventDispatcher): ?TokenInterface
     {
-        if ($token instanceof SwitchUserToken && $token->getOriginalToken()->getUser() && !$this->refreshUser($token->getOriginalToken(), $eventDispatcher)) {
+        if ($token instanceof SwitchUserToken && $token->getOriginalToken()->getUser() instanceof UserInterface && !$this->refreshUser($token->getOriginalToken(), $eventDispatcher)) {
             return null;
         }
 
@@ -192,9 +193,9 @@ final class SessionAuthenticationProvider implements AuthenticationProvider, Log
                 $refreshedUser = $provider->refreshUser($user);
 
                 // tokens can be deauthenticated if the user has been changed.
-                $userChanged = $token instanceof AbstractToken && self::hasUserChanged($token, $user, $refreshedUser);
+                $userChanged = $token instanceof AbstractToken && $this->hasUserChanged($token, $user, $refreshedUser);
 
-                if (null !== $eventDispatcher && class_exists(CheckRefreshedUserEvent::class)) {
+                if ($eventDispatcher instanceof EventDispatcherInterface && class_exists(CheckRefreshedUserEvent::class)) {
                     $event = $eventDispatcher->dispatch(new CheckRefreshedUserEvent($token, $user, $refreshedUser, $userChanged));
 
                     $userChanged = $event->isUserChanged();
@@ -214,7 +215,7 @@ final class SessionAuthenticationProvider implements AuthenticationProvider, Log
 
                 $token->setUser($refreshedUser);
 
-                if (null !== $this->logger) {
+                if ($this->logger instanceof LoggerInterface) {
                     $context = ['provider' => $provider::class, 'username' => $refreshedUser->getUserIdentifier()];
 
                     if ($token instanceof SwitchUserToken) {
@@ -236,7 +237,7 @@ final class SessionAuthenticationProvider implements AuthenticationProvider, Log
         }
 
         if ($userDeauthenticated) {
-            $this->logger?->debug('User was deauthenticated after refreshing it.', ['reason' => self::getDeauthenticationReason($userChangedBecause)]);
+            $this->logger?->debug('User was deauthenticated after refreshing it.', ['reason' => $this->getDeauthenticationReason($userChangedBecause)]);
 
             return null;
         }
@@ -251,9 +252,9 @@ final class SessionAuthenticationProvider implements AuthenticationProvider, Log
     /**
      * Mirrors the reason given to the {@see TokenDeauthenticatedEvent} by the {@see ContextListener}.
      */
-    private static function getDeauthenticationReason(?SecurityAuthenticationException $exception): string
+    private function getDeauthenticationReason(?SecurityAuthenticationException $exception): string
     {
-        if (null === $exception) {
+        if (!$exception instanceof SecurityAuthenticationException) {
             return 'the user has changed';
         }
 
@@ -263,7 +264,7 @@ final class SessionAuthenticationProvider implements AuthenticationProvider, Log
     /**
      * Forked from {@see ContextListener::hasUserChanged}.
      */
-    private static function hasUserChanged(AbstractToken $token, UserInterface $originalUser, UserInterface $refreshedUser): bool
+    private function hasUserChanged(AbstractToken $token, UserInterface $originalUser, UserInterface $refreshedUser): bool
     {
         if ($originalUser instanceof EquatableInterface) {
             return !$originalUser->isEqualTo($refreshedUser);
@@ -294,7 +295,7 @@ final class SessionAuthenticationProvider implements AuthenticationProvider, Log
             }
         }
 
-        $userRoles = array_map('strval', (array) $refreshedUser->getRoles());
+        $userRoles = array_map(strval(...), (array) $refreshedUser->getRoles());
         $tokenRoleNames = $token->getRoleNames();
 
         if (
@@ -304,11 +305,7 @@ final class SessionAuthenticationProvider implements AuthenticationProvider, Log
             return true;
         }
 
-        if ($originalUser->getUserIdentifier() !== $refreshedUser->getUserIdentifier()) {
-            return true;
-        }
-
-        return false;
+        return $originalUser->getUserIdentifier() !== $refreshedUser->getUserIdentifier();
     }
 
     /**

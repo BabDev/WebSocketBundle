@@ -453,7 +453,7 @@ final class SessionAuthenticationProviderTest extends TestCase
 
         $provider = new SessionAuthenticationProvider($firewalls, new IniOptionsHandler(), $userProviders, $eventDispatchers);
 
-        if (null !== $logger) {
+        if ($logger instanceof TestLogger) {
             $provider->setLogger($logger);
         }
 
