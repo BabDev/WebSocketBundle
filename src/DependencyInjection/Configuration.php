@@ -210,6 +210,12 @@ final readonly class Configuration implements ConfigurationInterface
                             ->defaultNull()
                             ->min(1)
                     )
+                    ->append(
+                        new NullableFloatNodeDefinition('close_handshake_timeout')
+                            ->info('The time, in seconds, the server waits for a client to answer a close frame sent by the server before the connection is closed; null closes the connection as soon as the close frame is sent.')
+                            ->defaultNull()
+                            ->positive()
+                    )
                     ->arrayNode('periodic')
                         ->addDefaultsIfNotSet()
                         ->children()

@@ -60,6 +60,9 @@ babdev_websocket:
 
     # The interval, in seconds, at which connected clients are pinged, closing connections which do not respond before the next ping.
     keepalive:            null
+
+    # The time, in seconds, the server waits for a client to answer a close frame sent by the server before the connection is closed; null closes the connection as soon as the close frame is sent.
+    close_handshake_timeout: null
     periodic:
       dbal:
 

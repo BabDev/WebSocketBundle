@@ -44,12 +44,15 @@ babdev_websocket:
     request_timeout: 10
     # The interval, in seconds, at which connected clients are pinged, disabled by default
     keepalive: 30
+    # The time, in seconds, to wait for a client to answer a close frame sent by the server, disabled by default
+    close_handshake_timeout: 2
     # The number of bytes which can be written to a client after its write buffer is full, 1 MiB by default
     write_buffer_limit: 1048576
 ```
 
 - `request_timeout` closes connections which do not send a complete HTTP request in time with a "408 Request Timeout" response, including clients which send their request slowly
 - `keepalive` pings connected clients at the given interval, and closes connections which have not responded to the previous ping
+- `close_handshake_timeout` leaves a connection closed by the server (for example, when the server is stopped) open until the client answers the close frame, as the WebSocket protocol expects, closing it once the timeout expires; without it, clients behind a load balancer or reverse proxy can see an abnormal closure (code 1006) instead of the close code the server sent, so keep it shorter than the `shutdown_timeout` when enabling it
 - `write_buffer_limit` closes the connection to a client which is not reading the data sent to it once this much data has been written to the connection after its write buffer is full, preventing it from exhausting the server's memory
 
 Each of these options can be disabled by setting it to `null`.

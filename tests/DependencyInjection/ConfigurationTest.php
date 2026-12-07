@@ -31,11 +31,11 @@ final class ConfigurationTest extends TestCase
         $this->assertProcessedConfigurationEquals(
             [
                 [
-                    'server' => ['identity' => Server::VERSION, 'max_http_request_size' => 1024, 'request_timeout' => 5, 'write_buffer_limit' => 2048, 'shutdown_timeout' => 1.5, 'max_message_payload_size' => 1048576, 'max_frame_payload_size' => 65536, 'max_prefixes' => 25, 'strict_sub_protocol_check' => false, 'uri' => 'tcp://127.0.0.1:8080', 'context' => ['tls' => ['verify_peer' => false]], 'allowed_origins' => ['example.com'], 'blocked_ip_addresses' => ['192.168.1.1'], 'trusted_proxies' => ['10.0.0.1'], 'trusted_headers' => ['forwarded'], 'keepalive' => 60, 'periodic' => ['dbal' => ['connections' => ['database_connection'], 'interval' => 60]], 'router' => ['resource' => '%kernel.project_dir%/config/websocket_router.php'], 'session' => ['handler_service_id' => 'session.handler.test']],
+                    'server' => ['identity' => Server::VERSION, 'max_http_request_size' => 1024, 'request_timeout' => 5, 'write_buffer_limit' => 2048, 'shutdown_timeout' => 1.5, 'max_message_payload_size' => 1048576, 'max_frame_payload_size' => 65536, 'max_prefixes' => 25, 'strict_sub_protocol_check' => false, 'uri' => 'tcp://127.0.0.1:8080', 'context' => ['tls' => ['verify_peer' => false]], 'allowed_origins' => ['example.com'], 'blocked_ip_addresses' => ['192.168.1.1'], 'trusted_proxies' => ['10.0.0.1'], 'trusted_headers' => ['forwarded'], 'keepalive' => 60, 'close_handshake_timeout' => 2.5, 'periodic' => ['dbal' => ['connections' => ['database_connection'], 'interval' => 60]], 'router' => ['resource' => '%kernel.project_dir%/config/websocket_router.php'], 'session' => ['handler_service_id' => 'session.handler.test']],
                 ],
             ],
             [
-                'server' => ['identity' => Server::VERSION, 'max_http_request_size' => 1024, 'request_timeout' => 5, 'write_buffer_limit' => 2048, 'shutdown_timeout' => 1.5, 'max_message_payload_size' => 1048576, 'max_frame_payload_size' => 65536, 'max_prefixes' => 25, 'strict_sub_protocol_check' => false, 'uri' => 'tcp://127.0.0.1:8080', 'context' => ['tls' => ['verify_peer' => false]], 'allowed_origins' => ['example.com'], 'blocked_ip_addresses' => ['192.168.1.1'], 'trusted_proxies' => ['10.0.0.1'], 'trusted_headers' => ['forwarded'], 'keepalive' => 60, 'periodic' => ['dbal' => ['connections' => ['database_connection'], 'interval' => 60]], 'router' => ['resource' => '%kernel.project_dir%/config/websocket_router.php'], 'session' => ['handler_service_id' => 'session.handler.test']],
+                'server' => ['identity' => Server::VERSION, 'max_http_request_size' => 1024, 'request_timeout' => 5, 'write_buffer_limit' => 2048, 'shutdown_timeout' => 1.5, 'max_message_payload_size' => 1048576, 'max_frame_payload_size' => 65536, 'max_prefixes' => 25, 'strict_sub_protocol_check' => false, 'uri' => 'tcp://127.0.0.1:8080', 'context' => ['tls' => ['verify_peer' => false]], 'allowed_origins' => ['example.com'], 'blocked_ip_addresses' => ['192.168.1.1'], 'trusted_proxies' => ['10.0.0.1'], 'trusted_headers' => ['forwarded'], 'keepalive' => 60, 'close_handshake_timeout' => 2.5, 'periodic' => ['dbal' => ['connections' => ['database_connection'], 'interval' => 60]], 'router' => ['resource' => '%kernel.project_dir%/config/websocket_router.php'], 'session' => ['handler_service_id' => 'session.handler.test']],
                 'authentication' => [],
             ],
         );
@@ -170,6 +170,50 @@ final class ConfigurationTest extends TestCase
         $this->assertPartialConfigurationIsInvalid(
             [['server' => ['request_timeout' => $timeout]]],
             'server.request_timeout',
+            $expectedMessage,
+        );
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, int|float|null}>
+     */
+    public static function validCloseHandshakeTimeouts(): iterable
+    {
+        yield 'default' => [[], null];
+        yield 'float' => [['close_handshake_timeout' => 2.5], 2.5];
+        yield 'integer' => [['close_handshake_timeout' => 2], 2];
+        yield 'disabled' => [['close_handshake_timeout' => null], null];
+    }
+
+    /**
+     * @param array<string, mixed> $serverConfig
+     */
+    #[DataProvider('validCloseHandshakeTimeouts')]
+    public function testConfigurationIsValidWithCloseHandshakeTimeout(array $serverConfig, int|float|null $expectedTimeout): void
+    {
+        $this->assertProcessedConfigurationEquals(
+            [['server' => $serverConfig]],
+            ['server' => ['close_handshake_timeout' => $expectedTimeout]],
+            'server.close_handshake_timeout',
+        );
+    }
+
+    /**
+     * @return iterable<string, array{mixed, string}>
+     */
+    public static function invalidCloseHandshakeTimeouts(): iterable
+    {
+        yield 'zero' => [0, 'The value 0 is too small for path "babdev_websocket.server.close_handshake_timeout". Should be greater than 0'];
+        yield 'negative' => [-1.5, 'The value -1.5 is too small for path "babdev_websocket.server.close_handshake_timeout". Should be greater than 0'];
+        yield 'string' => ['2 seconds', 'Invalid type for path "babdev_websocket.server.close_handshake_timeout". Expected "float", but got "string".'];
+    }
+
+    #[DataProvider('invalidCloseHandshakeTimeouts')]
+    public function testConfigurationIsInvalidWithCloseHandshakeTimeout(mixed $timeout, string $expectedMessage): void
+    {
+        $this->assertPartialConfigurationIsInvalid(
+            [['server' => ['close_handshake_timeout' => $timeout]]],
+            'server.close_handshake_timeout',
             $expectedMessage,
         );
     }
@@ -477,6 +521,7 @@ final class ConfigurationTest extends TestCase
         yield 'max_message_payload_size' => ['max_message_payload_size', 'integer_null'];
         yield 'max_frame_payload_size' => ['max_frame_payload_size', 'integer_null'];
         yield 'keepalive' => ['keepalive', 'integer_null'];
+        yield 'close_handshake_timeout' => ['close_handshake_timeout', 'number_null'];
     }
 
     #[DataProvider('nullableServerOptions')]

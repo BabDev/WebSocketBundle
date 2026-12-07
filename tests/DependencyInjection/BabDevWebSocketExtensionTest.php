@@ -148,6 +148,7 @@ final class BabDevWebSocketExtensionTest extends AbstractExtensionTestCase
         );
 
         self::assertThat($this->container->findDefinition('babdev_websocket_server.server.server_middleware.establish_websocket_connection'), new LogicalNot(new DefinitionHasMethodCallConstraint('enableKeepAlive')));
+        self::assertThat($this->container->findDefinition('babdev_websocket_server.server.server_middleware.establish_websocket_connection'), new LogicalNot(new DefinitionHasMethodCallConstraint('enableCloseHandshakeTimeout')));
         $this->assertContainerBuilderHasAlias(StorageDriver::class, 'babdev_websocket_server.authentication.storage.driver.in_memory');
         $this->assertContainerBuilderNotHasService('babdev_websocket_server.periodic_manager.ping_doctrine_dbal_connections');
         $this->assertContainerBuilderNotHasService('babdev_websocket_server.server.server_middleware.initialize_session');
@@ -234,6 +235,25 @@ final class BabDevWebSocketExtensionTest extends AbstractExtensionTestCase
             'babdev_websocket_server.server.server_middleware.establish_websocket_connection',
             'enableKeepAlive',
             [new Reference(LoopInterface::class), 15],
+        );
+    }
+
+    public function testContainerIsLoadedWithCloseHandshakeTimeoutEnabled(): void
+    {
+        $this->load([
+            'server' => [
+                'uri' => 'tcp://127.0.0.1:8080',
+                'close_handshake_timeout' => 2.5,
+                'router' => [
+                    'resource' => '%kernel.project_dir%/config/websocket_router.php',
+                ],
+            ],
+        ]);
+
+        $this->assertContainerBuilderHasServiceDefinitionWithMethodCall(
+            'babdev_websocket_server.server.server_middleware.establish_websocket_connection',
+            'enableCloseHandshakeTimeout',
+            [new Reference(LoopInterface::class), 2.5],
         );
     }
 

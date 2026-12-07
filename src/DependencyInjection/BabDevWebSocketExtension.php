@@ -39,6 +39,7 @@ use Symfony\Component\Routing\Loader\XmlFileLoader as RoutingXmlFileLoader;
  *     trusted_proxies: list<string>,
  *     trusted_headers: list<string>,
  *     keepalive: int<1, max>|null,
+ *     close_handshake_timeout: int|float|null,
  *     periodic: array{dbal: array{connections: list<string>, interval: int<1, max>}},
  *     router: array{resource: string},
  *     session: SessionConfig,
@@ -201,6 +202,11 @@ final class BabDevWebSocketExtension extends ConfigurableExtension implements Pr
         if (null !== $mergedConfig['server']['keepalive']) {
             $container->getDefinition('babdev_websocket_server.server.server_middleware.establish_websocket_connection')
                 ->addMethodCall('enableKeepAlive', [new Reference(LoopInterface::class), $mergedConfig['server']['keepalive']]);
+        }
+
+        if (null !== $mergedConfig['server']['close_handshake_timeout']) {
+            $container->getDefinition('babdev_websocket_server.server.server_middleware.establish_websocket_connection')
+                ->addMethodCall('enableCloseHandshakeTimeout', [new Reference(LoopInterface::class), $mergedConfig['server']['close_handshake_timeout']]);
         }
 
         // When we have a list of connections to ping, save it to a temporary container parameter for use in our compiler pass
